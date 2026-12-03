@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RELIÉ — Связь вещей и людей</title>
+  <style>
+    :root {
+      --bg-app: #FFFFFF;
+      --bg-secondary: #F5F5F5;
+      --bg-card-img: #EAEAEA;
+      --accent: #2B4C7E;
+      --accent-dark: #1D3557;
+      --text-main: #1A1A1A;
+      --text-muted: #888888;
+      --success: #1B7A43;
+      --success-bg: #E8F5ED;
+      --border: #E6E6E6;
+      --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background-color: var(--bg-app);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* Контейнер приложения: на мобильных на весь экран */
+    .app-shell {
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* На ПК — рамка смартфона 400x800 по центру экрана */
+    @media (min-width: 520px) {
+      body {
+        background: radial-gradient(circle at 20% 20%, #eef2f7 0%, #dfe6ef 100%);
+        padding: 24px;
+      }
+
+      .app-shell {
+        width: 400px;
+        height: 800px;
+        min-height: 800px;
+        max-height: 800px;
+        border-radius: 30px;
+        box-shadow: 0 24px 60px rgba(20, 35, 60, 0.22), 0 0 0 8px #1A1A1A;
+        overflow: hidden;
+      }
+    }
+
+    /* Прокручиваемая область контента */
+    .app-content {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 84px;
+      scroll-behavior: smooth;
+    }
+
+    .app-content::-webkit-scrollbar {
+      width: 4px;
+    }
+    .app-content::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 4px;
+    }
+
+    /* Вкладки-экраны */
+    .screen {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== ВЕРХНЯЯ ШАПКА ==================== */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      display: grid;
+      grid-template-columns: 64px 1fr 64px;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-logo {
+      grid-column: 2;
+      text-align: center;
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    .header-actions {
+      grid-column: 3;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      position: relative;
+    }
+
+    .icon-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+    }
+
+    .fav-badge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: var(--accent);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      min-width: 14px;
+      height: 14px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 3px;
+    }
+
+    /* Строка поиска (раскрывается по нажатию на лупу) */
+    .search-bar-wrap {
+      display: none;
+      padding: 10px 16px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    .search-bar-wrap.open {
+      display: block;
+    }
+    .search-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      outline: none;
+      background: #fff;
+    }
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* ==================== ЭКРАН 1: КАТАЛОГ ==================== */
+    .hero-banner {
+      margin: 14px 16px 0;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #2B4C7E 0%, #1B3358 100%);
+      color: #FFFFFF;
+      padding: 28px 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-banner::after {
+      content: "";
+      position: absolute;
+      right: -30px;
+      bottom: -30px;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.07);
+      pointer-events: none;
+    }
+
+    .hero-subtitle {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.85;
+      margin-bottom: 8px;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      line-height: 1.18;
+      font-weight: 700;
+      margin-bottom: 18px;
+      max-width: 230px;
+    }
+
+    .hero-btn {
+      background-color: #FFFFFF;
+      color: var(--accent);
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .hero-btn:active {
+      transform: scale(0.97);
+      background-color: #F0F4FA;
+    }
+
+    /* Табы категорий */
+    .category-tabs {
+      display: flex;
+      justify-content: space-between;
+      padding: 16px 16px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .cat-tab {
+      background: none;
+      border: none;
+      padding: 8px 4px 11px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      position: relative;
+      transition: color 0.2s;
+    }
+
+    .cat-tab.active {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .cat-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2.5px;
+      background-color: var(--accent);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .section-heading-row {
+      padding: 18px 16px 12px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Сетка товаров 2 колонки */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      padding: 0 16px;
+    }
+
+    .product-card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .product-img-wrap {
+      position: relative;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    /* Обязательные стили для всех фото из ТЗ */
+    img.item-photo {
+      width: 100%;
+      aspect-ratio: 3/4;
+      object-fit: cover;
+      background-color: #EAEAEA;
+      border-radius: 12px;
+      display: block;
+    }
+
+    .card-fav-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-main);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .card-fav-btn.liked {
+      color: #D93025;
+    }
+
+    .product-brand {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .product-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .product-price {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    /* Кнопки */
+    .btn-primary {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary:hover {
+      background-color: #233F69;
+    }
+    .btn-primary:active {
+      background-color: var(--accent-dark);
+      transform: scale(0.98);
+    }
+
+    /* Нижние промо-баннеры (как на фото Mixtas) */
+    .promo-banners {
+      padding: 20px 16px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .promo-card {
+      border-radius: 14px;
+      padding: 18px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .promo-card:active {
+      transform: scale(0.99);
+    }
+
+    .promo-card.women-promo {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .promo-card.men-promo {
+      background: linear-gradient(120deg, #2B4C7E 0%, #3A619C 100%);
+      color: #FFFFFF;
+    }
+
+    .promo-tag {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      opacity: 0.75;
+      margin-bottom: 4px;
+    }
+
+    .promo-title {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .promo-cta {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+    }
+
+    .women-promo .promo-cta {
+      background: #FFFFFF;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .men-promo .promo-cta {
+      background: #FFFFFF;
+      color: var(--accent);
+    }
+
+    .promo-discount {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .men-promo .promo-discount {
+      color: #FFFFFF;
+    }
+
+    /* ==================== ЭКРАН 2: ГОЛОСОВАНИЕ ==================== */
+    .page-intro {
+      padding: 18px 16px 14px;
+    }
+
+    .page-title {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .page-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .vote-card {
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+    }
+
+    .vote-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 6px 0 8px;
+      min-height: 18px;
+    }
+
+    .vote-item-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .vote-count-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .vote-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn-vote-outline {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background-color: #FFFFFF;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+      transition: all 0.15s ease;
+    }
+
+    .btn-vote-outline.voted {
+      background-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-preorder {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background-color: var(--accent);
+      color: #FFFFFF;
+      border: none;
+      transition: all 0.15s ease;
+    }
+    .btn-preorder:active {
+      background-color: var(--accent-dark);
+    }
+
+    .btn-preorder.done {
+      background-color: #888888;
+      color: #FFFFFF;
+      cursor: default;
+    }
+
+    /* ==================== ЭКРАН 3: TRADE-IN ==================== */
+    .tradein-wrap {
+      padding: 18px 16px;
+    }
+
+    .tradein-card {
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      border: 1px solid var(--border);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .form-select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-secondary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: var(--text-main);
+      outline: none;
+      cursor: pointer;
+    }
+    .form-select:focus {
+      border-color: var(--accent);
+      background-color: #FFFFFF;
+    }
+
+    .btn-large {
+      padding: 13px 16px;
+      font-size: 14px;
+      border-radius: 10px;
+    }
+
+    .tradein-success-msg {
+      display: none;
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background-color: var(--success-bg);
+      color: var(--success);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .tradein-success-msg.show {
+      display: block;
+    }
+
+    /* ==================== ЭКРАН 4: ПРОФИЛЬ ==================== */
+    .profile-wrap {
+      padding: 20px 16px;
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .avatar-circle {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2B4C7E 0%, #587CB3 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .profile-name {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .profile-role {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .balance-card {
+      background: linear-gradient(135deg, #2B4C7E 0%, #1C355B 100%);
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 10px 22px rgba(43, 76, 126, 0.25);
+    }
+
+    .balance-label {
+      font-size: 12px;
+      opacity: 0.85;
+      margin-bottom: 6px;
+    }
+
+    .balance-amount {
+      font-family: var(--font-serif);
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .history-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .history-list {
+      list-style: none;
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      padding: 6px 14px;
+      margin-bottom: 20px;
+    }
+
+    .history-item {
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-item.plus {
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .history-item.neutral {
+      color: var(--text-main);
+    }
+
+    /* ==================== НИЖНЯЯ НАВИГАЦИЯ ==================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      background: rgba(255, 255, 255, 0.98);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 30;
+    }
+
+    @media (min-width: 520px) {
+      .bottom-nav {
+        position: absolute;
+      }
+    }
+
+    .nav-item {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+
+    .nav-item .nav-icon {
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    .nav-item.active {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Всплывающее уведомление (Toast) */
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: #1A1A1A;
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    }
+
+    @media (min-width: 520px) {
+      .toast {
+        position: absolute;
+      }
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Уведомление -->
+    <div id="toast" class="toast">Товар забронирован!</div>
+
+    <!-- Общая верхняя шапка -->
+    <header class="top-header">
+      <div class="brand-logo">RELIÉ</div>
+      <div class="header-actions">
+        <button class="icon-btn" id="toggleSearchBtn" title="Поиск" aria-label="Поиск">
+          <svg viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="headerFavBtn" title="Избранное" aria-label="Избранное">
+          <svg viewBox="0 0 24 24">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+          </svg>
+          <span class="fav-badge" id="favCount">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Выпадающий поиск -->
+    <div class="search-bar-wrap" id="searchBarWrap">
+      <input
+        type="text"
+        id="searchInput"
+        class="search-input"
+        placeholder="Найти худи, рубашку, платье..."
+      />
+    </div>
+
+    <!-- Область экранов -->
+    <main class="app-content" id="appContent">
+      <!-- ==================== ЭКРАН 1: КАТАЛОГ ==================== -->
+      <section id="screen-catalog" class="screen active">
+        <div class="hero-banner">
+          <div class="hero-subtitle">НОВАЯ КОЛЛЕКЦИЯ · СВЯЗЬ ВЕЩЕЙ И ЛЮДЕЙ</div>
+          <h1 class="hero-title">Стиль для всей семьи</h1>
+          <button class="hero-btn" id="heroScrollBtn">Смотреть</button>
+        </div>
+
+        <nav class="category-tabs" aria-label="Категории одежды">
+          <button class="cat-tab active" data-category="women">Женская</button>
+          <button class="cat-tab" data-category="men">Мужская</button>
+          <button class="cat-tab" data-category="kids">Детская</button>
+          <button class="cat-tab" data-category="shoes">Обувь</button>
+        </nav>
+
+        <div class="section-heading-row" id="catalogAnchor">
+          <h2 class="section-title">Новинки</h2>
+          <span class="section-sub">New Arrivals</span>
+        </div>
+
+        <div class="product-grid" id="productGrid"></div>
+
+        <!-- Нижние промо-баннеры со скидкой 20% -->
+        <div class="promo-banners">
+          <div class="promo-card women-promo" data-jump-cat="women">
+            <div>
+              <div class="promo-tag">Осенняя капсула</div>
+              <div class="promo-title">Женская коллекция</div>
+              <span class="promo-cta">Смотреть каталог</span>
+            </div>
+            <div class="promo-discount">-20%</div>
+          </div>
+
+          <div class="promo-card men-promo" data-jump-cat="men">
+            <div>
+              <div class="promo-tag">Базовый гардероб</div>
+              <div class="promo-title">Мужская коллекция</div>
+              <span class="promo-cta">Смотреть каталог</span>
+            </div>
+            <div class="promo-discount">-20%</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ЭКРАН 2: ГОЛОСОВАНИЕ ==================== -->
+      <section id="screen-vote" class="screen">
+        <div class="page-intro">
+          <h1 class="page-title">Голосуй за новые модели</h1>
+          <p class="page-subtitle">Мы закупим только то, что выберете вы</p>
+        </div>
+
+        <div class="product-grid" id="voteGrid"></div>
+      </section>
+
+      <!-- ==================== ЭКРАН 3: TRADE-IN ==================== -->
+      <section id="screen-tradein" class="screen">
+        <div class="tradein-wrap">
+          <h1 class="page-title">Сдай старое — получи скидку</h1>
+          <p class="page-subtitle">
+            Сдайте неношеную вещь и получите 1000 ₸ на счет. Мы связываем вещи с новыми хозяевами.
+          </p>
+
+          <div class="tradein-card">
+            <div class="form-group">
+              <label class="form-label" for="tradeinCategory">Категория</label>
+              <select id="tradeinCategory" class="form-select">
+                <option value="Женская">Женская</option>
+                <option value="Мужская">Мужская</option>
+                <option value="Детская">Детская</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tradeinCondition">Состояние</label>
+              <select id="tradeinCondition" class="form-select">
+                <option value="Новое с биркой">Новое с биркой</option>
+                <option value="Отличное">Отличное</option>
+              </select>
+            </div>
+
+            <button class="btn-primary btn-large" id="tradeinSubmitBtn">
+              Получить 1000 ₸
+            </button>
+
+            <div id="tradeinSuccessMsg" class="tradein-success-msg">
+              Кредит начислен!
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ЭКРАН 4: ПРОФИЛЬ ==================== -->
+      <section id="screen-profile" class="screen">
+        <div class="profile-wrap">
+          <div class="profile-header">
+            <div class="avatar-circle">А</div>
+            <div>
+              <div class="profile-name">Айгерим</div>
+              <div class="profile-role">Клиент RELIÉ</div>
+            </div>
+          </div>
+
+          <div class="balance-card">
+            <div class="balance-label">Мои бонусы</div>
+            <div class="balance-amount" id="balanceDisplay">2000 ₸</div>
+          </div>
+
+          <div class="history-title">История операций</div>
+          <ul class="history-list" id="historyList"></ul>
+
+          <button class="btn-primary btn-large" id="profileToCatalogBtn">
+            Перейти в каталог
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Нижняя панель навигации -->
+    <nav class="bottom-nav" aria-label="Основная навигация">
+      <button class="nav-item active" data-target="screen-catalog">
+        <span class="nav-icon">🏠</span>
+        <span>Каталог</span>
+      </button>
+      <button class="nav-item" data-target="screen-vote">
+        <span class="nav-icon">🗳️</span>
+        <span>Голосование</span>
+      </button>
+      <button class="nav-item" data-target="screen-tradein">
+        <span class="nav-icon">🔄</span>
+        <span>Trade-in</span>
+      </button>
+      <button class="nav-item" data-target="screen-profile">
+        <span class="nav-icon">👤</span>
+        <span>Профиль</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // 1. Состояние приложения (переменные из ТЗ)
+    let balance = 2000;
+    let history = [
+      "Сдана вещь: +1000 ₸",
+      "Приветственный бонус: +1000 ₸"
+    ];
+
+    let activeCategory = "women";
+    let searchQuery = "";
+    const favorites = new Set();
+
+    // База товаров по категориям с требуемыми путями к картинкам
+    const productsData = {
+      women: [
+        { id: "w1", name: "Худи оверсайз", price: "4 500 ₸", img: "images/w1.jpg" },
+        { id: "w2", name: "Льняная рубашка", price: "5 200 ₸", img: "images/w2.jpg" },
+        { id: "w3", name: "Платье миди трикотаж", price: "6 800 ₸", img: "images/w3.jpg" },
+        { id: "w4", name: "Кардиган базовый", price: "5 900 ₸", img: "images/w4.jpg" }
+      ],
+      men: [
+        { id: "m1", name: "Худи плотный хлопок", price: "4 900 ₸", img: "images/m1.jpg" },
+        { id: "m2", name: "Рубашка Оксфорд", price: "5 400 ₸", img: "images/m2.jpg" },
+        { id: "m3", name: "Свитшот релакс", price: "4 600 ₸", img: "images/m3.jpg" },
+        { id: "m4", name: "Куртка-рубашка", price: "7 500 ₸", img: "images/m4.jpg" }
+      ],
+      kids: [
+        { id: "k1", name: "Худи детское мягкое", price: "3 200 ₸", img: "images/k1.jpg" },
+        { id: "k2", name: "Рубашка в клетку", price: "3 500 ₸", img: "images/k2.jpg" },
+        { id: "k3", name: "Платье хлопковое", price: "3 900 ₸", img: "images/k3.jpg" },
+        { id: "k4", name: "Комплект джоггеры", price: "4 100 ₸", img: "images/k4.jpg" }
+      ],
+      shoes: [
+        { id: "s1", name: "Кеды минимал белые", price: "7 900 ₸", img: "images/m1.jpg" },
+        { id: "s2", name: "Лоферы замшевые", price: "8 500 ₸", img: "images/w2.jpg" },
+        { id: "s3", name: "Кроссовки ретро", price: "8 200 ₸", img: "images/m3.jpg" },
+        { id: "s4", name: "Ботинки челси", price: "9 400 ₸", img: "images/w4.jpg" }
+      ]
+    };
+
+    // Модели для экрана Голосование (Vote-to-Pay)
+    const voteItems = [
+      { id: "v1", name: "Тренч песочный", img: "images/v1.jpg", votes: 0, voted: false, preordered: false },
+      { id: "v2", name: "Свитер крупной вязки", img: "images/v2.jpg", votes: 0, voted: false, preordered: false },
+      { id: "v3", name: "Бомбер университетский", img: "images/v3.jpg", votes: 0, voted: false, preordered: false },
+      { id: "v4", name: "Жилет стеганый", img: "images/v4.jpg", votes: 0, voted: false, preordered: false }
+    ];
+
+    // Уведомление Toast
+    let toastTimer = null;
+    function showToast(message) {
+      const toastEl = document.getElementById("toast");
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 2200);
+    }
+
+    // 2. Функция обновления UI Профиля
+    function updateProfileUI() {
+      const balanceEl = document.getElementById("balanceDisplay");
+      const historyListEl = document.getElementById("historyList");
+
+      balanceEl.textContent = `${balance} ₸`;
+      historyListEl.innerHTML = "";
+
+      history.forEach((entry) => {
+        const li = document.createElement("li");
+        const isPositive = entry.includes("+");
+        li.className = `history-item ${isPositive ? "plus" : "neutral"}`;
+        li.textContent = entry;
+        historyListEl.appendChild(li);
+      });
+    }
+
+    // Переключение экранов
+    function switchScreen(screenId) {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
+
+      const targetScreen = document.getElementById(screenId);
+      if (targetScreen) targetScreen.classList.add("active");
+
+      const activeNav = document.querySelector(`.nav-item[data-target="${screenId}"]`);
+      if (activeNav) activeNav.classList.add("active");
+
+      document.getElementById("appContent").scrollTop = 0;
+
+      // При переходе на вкладку Профиль обновляем баланс и историю
+      if (screenId === "screen-profile") {
+        updateProfileUI();
+      }
+    }
+
+    // Отрисовка каталога
+    function renderCatalog() {
+      const grid = document.getElementById("productGrid");
+      const items = productsData[activeCategory] || [];
+      const filtered = items.filter((item) =>
+        item.name.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
+      grid.innerHTML = "";
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p style="grid-column: 1 / -1; color: #888888; font-size: 13px; padding: 12px 0;">Ничего не найдено по запросу.</p>`;
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const isLiked = favorites.has(item.id);
+        const card = document.createElement("article");
+        card.className = "product-card";
+        card.innerHTML = `
+          <div class="product-img-wrap">
+            <img class="item-photo" src="${item.img}" alt="${item.name}" />
+            <button class="card-fav-btn ${isLiked ? "liked" : ""}" data-fav-id="${item.id}" aria-label="В избранное">
+              ${isLiked ? "♥" : "♡"}
+            </button>
+          </div>
+          <div class="product-brand">RELIÉ</div>
+          <div class="product-name">${item.name}</div>
+          <div class="product-price">${item.price}</div>
+          <button class="btn-primary book-btn" data-name="${item.name}">Забронировать</button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Отрисовка карточек голосования
+    function renderVoteScreen() {
+      const grid = document.getElementById("voteGrid");
+      grid.innerHTML = "";
+
+      voteItems.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "vote-card";
+        card.innerHTML = `
+          <div class="product-img-wrap">
+            <img class="item-photo" src="${item.img}" alt="${item.name}" />
+          </div>
+          <div class="vote-meta-row">
+            <span class="vote-item-title">${item.name}</span>
+            <span class="vote-count-label">${item.votes > 0 ? `Голосов: ${item.votes}` : ""}</span>
+          </div>
+          <div class="vote-actions">
+            <button class="btn-vote-outline ${item.voted ? "voted" : ""}" data-vote-id="${item.id}">
+              Голосую
+            </button>
+            <button class="btn-preorder ${item.preordered ? "done" : ""}" data-preorder-id="${item.id}">
+              ${item.preordered ? "Оформлен ✓" : "Предзаказ 10%"}
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // ==================== ОБРАБОТЧИКИ СОБЫТИЙ ====================
+
+    // Нижняя навигация
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchScreen(btn.dataset.target);
+      });
+    });
+
+    // Кнопка "Смотреть" на Hero-баннере
+    document.getElementById("heroScrollBtn").addEventListener("click", () => {
+      document.getElementById("catalogAnchor").scrollIntoView({ behavior: "smooth" });
+    });
+
+    // Переключение категорий в Каталоге
+    document.querySelectorAll(".cat-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".cat-tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        activeCategory = tab.dataset.category;
+        renderCatalog();
+      });
+    });
+
+    // Нижние промо-баннеры
+    document.querySelectorAll(".promo-card").forEach((banner) => {
+      banner.addEventListener("click", () => {
+        const cat = banner.dataset.jumpCat;
+        activeCategory = cat;
+        document.querySelectorAll(".cat-tab").forEach((t) => {
+          t.classList.toggle("active", t.dataset.category === cat);
+        });
+        renderCatalog();
+        document.getElementById("catalogAnchor").scrollIntoView({ behavior: "smooth" });
+      });
+    });
+
+    // Поиск в шапке
+    document.getElementById("toggleSearchBtn").addEventListener("click", () => {
+      switchScreen("screen-catalog");
+      const wrap = document.getElementById("searchBarWrap");
+      wrap.classList.toggle("open");
+      if (wrap.classList.contains("open")) {
+        document.getElementById("searchInput").focus();
+      }
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim();
+      renderCatalog();
+    });
+
+    // Иконка избранного в шапке
+    document.getElementById("headerFavBtn").addEventListener("click", () => {
+      showToast(`В избранном: ${favorites.size} шт.`);
+    });
+
+    // Делегирование кликов в сетке Каталога (Бронь и Избранное)
+    document.getElementById("productGrid").addEventListener("click", (e) => {
+      const bookBtn = e.target.closest(".book-btn");
+      if (bookBtn) {
+        const productName = bookBtn.dataset.name;
+        history.unshift(`Бронь: ${productName}`);
+        showToast("Товар забронирован!");
+        return;
+      }
+
+      const favBtn = e.target.closest(".card-fav-btn");
+      if (favBtn) {
+        const id = favBtn.dataset.favId;
+        if (favorites.has(id)) {
+          favorites.delete(id);
+        } else {
+          favorites.add(id);
+        }
+        document.getElementById("favCount").textContent = favorites.size;
+        renderCatalog();
+      }
+    });
+
+    // Делегирование кликов в сетке Голосования
+    document.getElementById("voteGrid").addEventListener("click", (e) => {
+      const voteBtn = e.target.closest(".btn-vote-outline");
+      if (voteBtn) {
+        const id = voteBtn.dataset.voteId;
+        const item = voteItems.find((v) => v.id === id);
+        if (item) {
+          item.voted = true;
+          item.votes += 1;
+          renderVoteScreen();
+        }
+        return;
+      }
+
+      const preorderBtn = e.target.closest(".btn-preorder");
+      if (preorderBtn) {
+        const id = preorderBtn.dataset.preorderId;
+        const item = voteItems.find((v) => v.id === id);
+        if (item && !item.preordered) {
+          item.preordered = true;
+          history.unshift(`Предзаказ: ${item.name}`);
+          renderVoteScreen();
+          showToast("Предзаказ оформлен!");
+        }
+      }
+    });
+
+    // Экран Trade-in: кнопка "Получить 1000 ₸"
+    document.getElementById("tradeinSubmitBtn").addEventListener("click", () => {
+      balance += 1000;
+      history.unshift("Обмен вещи: +1000 ₸");
+
+      const msgEl = document.getElementById("tradeinSuccessMsg");
+      msgEl.textContent = "Кредит начислен!";
+      msgEl.classList.add("show");
+      showToast("Начислено +1000 ₸");
+    });
+
+    // Экран Профиль: кнопка "Перейти в каталог"
+    document.getElementById("profileToCatalogBtn").addEventListener("click", () => {
+      switchScreen("screen-catalog");
+    });
+
+    // Первичная инициализация экранов
+    renderCatalog();
+    renderVoteScreen();
+    updateProfileUI();
+  </script>
+</body>
+</html>
+
+```
